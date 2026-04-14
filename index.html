@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>מונופול בנק</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --red: #E24B4A;
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a1a;
+    --text2: #666;
+    --radius: 12px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* HOME */
+  #home { align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+  .logo { font-size: 56px; margin-bottom: 12px; }
+  .logo-title { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .logo-sub { font-size: 14px; color: var(--text2); margin-bottom: 2rem; }
+  .input { width: 100%; padding: 14px 16px; font-size: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); margin-bottom: 10px; }
+  .input:focus { outline: 2px solid var(--green); border-color: transparent; }
+  .input-code { text-align: center; letter-spacing: 8px; font-size: 22px; font-weight: 600; }
+  .btn { width: 100%; padding: 14px; font-size: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; margin-bottom: 8px; font-weight: 500; transition: all 0.15s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--green); color: white; border-color: var(--green); }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-danger { color: var(--red); border-color: var(--red); }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 8px 0; color: var(--text2); font-size: 13px; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .color-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+  .color-dot { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: border-color 0.15s; }
+  .color-dot.sel { border-color: #333; }
+
+  /* LOBBY */
+  #lobby { padding: 1.5rem; }
+  .page-title { font-size: 20px; font-weight: 600; margin-bottom: 1.25rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .code-big { font-size: 44px; font-weight: 700; letter-spacing: 10px; color: var(--green); text-align: center; padding: 8px 0; }
+  .code-hint { text-align: center; font-size: 13px; color: var(--text2); }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+  .player-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .player-row:last-child { border-bottom: none; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+  .player-info { display: flex; align-items: center; gap: 10px; }
+  .player-name { font-size: 15px; font-weight: 500; }
+  .player-you { font-size: 11px; color: var(--text2); }
+  .player-bal { font-size: 15px; font-weight: 600; color: var(--green); }
+
+  /* GAME */
+  #game { padding-bottom: 80px; }
+  .game-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+  .my-balance-label { font-size: 12px; color: var(--text2); }
+  .my-balance { font-size: 30px; font-weight: 700; color: var(--green); }
+  .game-code-label { font-size: 12px; color: var(--text2); text-align: left; }
+  .game-code-val { font-size: 20px; font-weight: 700; letter-spacing: 4px; text-align: left; }
+  .tab-content { padding: 1rem 1.25rem; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; }
+  .nav-btn { flex: 1; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; background: none; border: none; color: var(--text2); font-size: 10px; transition: color 0.15s; }
+  .nav-btn.active { color: var(--green); }
+  .nav-icon { font-size: 20px; }
+  .label { font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+  .section-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  select.input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; }
+  .tx-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-who { font-size: 14px; font-weight: 500; }
+  .tx-note { font-size: 12px; color: var(--text2); }
+  .tx-time { font-size: 11px; color: var(--text2); }
+  .tx-amount { font-size: 15px; font-weight: 700; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .empty { text-align: center; padding: 2rem; color: var(--text2); font-size: 14px; }
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #222; color: white; padding: 10px 20px; border-radius: 24px; font-size: 14px; z-index: 100; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .salary-btn { background: var(--green); color: white; border-color: var(--green); font-size: 18px; padding: 18px; }
+  .waiting { text-align: center; padding: 1rem 0; color: var(--text2); font-size: 14px; }
+  .pulse { display: inline-block; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="logo">🏦</div>
+  <div class="logo-title">מונופול בנק</div>
+  <div class="logo-sub">בנק דיגיטלי לחברים</div>
+
+  <input class="input" id="name-input" placeholder="השם שלך" maxlength="20"/>
+
+  <div class="color-row" id="color-row"></div>
+
+  <button class="btn btn-primary" onclick="createGame()">צור משחק חדש</button>
+
+  <div class="divider">או</div>
+
+  <input class="input input-code" id="code-input" placeholder="קוד" maxlength="4" inputmode="numeric"/>
+  <button class="btn" onclick="joinGame()">הצטרף למשחק</button>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen">
+  <div class="page-title">לובי</div>
+
+  <div class="card">
+    <div class="card-title">שתף את הקוד</div>
+    <div class="code-big" id="lobby-code">----</div>
+    <div class="code-hint">החברים מכניסים את הקוד הזה</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">שחקנים (<span id="lobby-count">0</span>)</div>
+    <div id="lobby-players"></div>
+    <div class="waiting"><span class="pulse">•</span> ממתין לשחקנים נוספים...</div>
+  </div>
+
+  <button class="btn btn-primary" id="start-btn" onclick="startGame()">התחל משחק</button>
+  <button class="btn" onclick="leaveGame()">יציאה</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div class="game-header">
+    <div>
+      <div class="my-balance-label">היתרה שלי</div>
+      <div class="my-balance" id="my-bal">₪1,500</div>
+    </div>
+    <div>
+      <div class="game-code-label">קוד משחק</div>
+      <div class="game-code-val" id="header-code">----</div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-content"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-transfer" onclick="switchTab('transfer')">
+      <span class="nav-icon">💸</span>העברה
+    </button>
+    <button class="nav-btn" id="nav-bank" onclick="switchTab('bank')">
+      <span class="nav-icon">🏦</span>בנק
+    </button>
+    <button class="nav-btn" id="nav-players" onclick="switchTab('players')">
+      <span class="nav-icon">👥</span>שחקנים
+    </button>
+    <button class="nav-btn" id="nav-history" onclick="switchTab('history')">
+      <span class="nav-icon">📋</span>היסטוריה
+    </button>
+  </nav>
+</div>
+
+<script>
+const COLORS = ['#E24B4A','#1D9E75','#378ADD','#EF9F27','#D4537E','#7C3AED'];
+let selectedColor = COLORS[0];
+let ws = null;
+let state = { myId: null, code: null, game: null, tab: 'transfer' };
+
+// Build color picker
+const cr = document.getElementById('color-row');
+COLORS.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'color-dot' + (c === selectedColor ? ' sel' : '');
+  d.style.background = c;
+  d.onclick = () => {
+    selectedColor = c;
+    document.querySelectorAll('.color-dot').forEach(x => x.classList.remove('sel'));
+    d.classList.add('sel');
+  };
+  cr.appendChild(d);
+});
+
+function getWsUrl() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${location.host}`;
+}
+
+function connect(cb) {
+  ws = new WebSocket(getWsUrl());
+  ws.onopen = cb;
+  ws.onmessage = (e) => handleMsg(JSON.parse(e.data));
+  ws.onclose = () => { setTimeout(() => { if (state.code) reconnect(); }, 2000); };
+}
+
+function reconnect() {
+  connect(() => {
+    if (state.code && state.myId) {
+      ws.send(JSON.stringify({ type: 'rejoin', code: state.code, myId: state.myId }));
+    }
+  });
+}
+
+function handleMsg(msg) {
+  if (msg.type === 'error') { toast(msg.text, true); return; }
+  if (msg.type === 'joined') {
+    state.myId = msg.myId;
+    state.code = msg.code;
+    state.game = msg.game;
+    document.getElementById('lobby-code').textContent = msg.code;
+    document.getElementById('header-code').textContent = msg.code;
+    renderLobby();
+    show('lobby');
+  }
+  if (msg.type === 'update') {
+    state.game = msg.game;
+    if (state.game.started) {
+      show('game');
+      renderGame();
+    } else {
+      renderLobby();
+    }
+  }
+}
+
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+function getName() { return document.getElementById('name-input').value.trim(); }
+
+function createGame() {
+  const name = getName();
+  if (!name) { toast('הכנס שם תחילה'); return; }
+  connect(() => send({ type: 'create', name, color: selectedColor }));
+}
+
+function joinGame() {
+  const name = getName();
+  const code = document.getElementById('code-input').value.trim();
+  if (!name) { toast('הכנס שם תחילה'); return; }
+  if (code.length !== 4) { toast('קוד חייב להיות 4 ספרות'); return; }
+  connect(() => send({ type: 'join', name, code, color: selectedColor }));
+}
+
+function startGame() { send({ type: 'start' }); }
+
+function leaveGame() {
+  ws && ws.close();
+  state = { myId: null, code: null, game: null, tab: 'transfer' };
+  show('home');
+}
+
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function fmt(n) { return '₪' + Math.round(n).toLocaleString('he'); }
+
+function renderLobby() {
+  const players = Object.values(state.game.players);
+  document.getElementById('lobby-count').textContent = players.length;
+  document.getElementById('lobby-players').innerHTML = players.map(p =>
+    `<div class="player-row">
+      <div class="player-info">
+        <div class="avatar" style="background:${p.color}25;color:${p.color}">${initials(p.name)}</div>
+        <div>
+          <div class="player-name">${p.name}</div>
+          ${p.id === state.myId ? '<div class="player-you">אני</div>' : ''}
+        </div>
+      </div>
+      <div class="player-bal">${fmt(p.balance)}</div>
+    </div>`
+  ).join('');
+}
+
+function renderGame() {
+  const me = state.game.players[state.myId];
+  if (!me) return;
+  document.getElementById('my-bal').textContent = fmt(me.balance);
+  renderTab(state.tab);
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + tab).classList.add('active');
+  renderTab(tab);
+}
+
+function renderTab(tab) {
+  const el = document.getElementById('tab-content');
+  const game = state.game;
+  const others = Object.values(game.players).filter(p => p.id !== state.myId);
+
+  if (tab === 'transfer') {
+    el.innerHTML = `
+      <div class="section-title">העברה לשחקן</div>
+      <div class="card">
+        <div class="label">בחר שחקן</div>
+        <select class="input" id="to-sel" style="margin-bottom:10px;">
+          ${others.map(p => `<option value="${p.id}">${p.name} — ${fmt(p.balance)}</option>`).join('')}
+        </select>
+        <div class="label">סכום</div>
+        <input class="input" type="number" id="t-amount" placeholder="0" inputmode="numeric" style="margin-bottom:10px;" min="1"/>
+        <div class="label">הערה (אופציונלי)</div>
+        <input class="input" id="t-note" placeholder="למשל: שכר דירה ברחוב..." style="margin-bottom:12px;"/>
+        <button class="btn btn-primary" onclick="doTransfer()">העבר כסף 💸</button>
+      </div>`;
+  }
+
+  if (tab === 'bank') {
+    el.innerHTML = `
+      <div class="section-title">בנק</div>
+      <div class="card">
+        <div class="label">עבר על מחנה</div>
+        <button class="btn salary-btn" onclick="doSalary()">+ ₪200 שכר 🎉</button>
+      </div>
+      <div class="card">
+        <div class="label">משיכה מהבנק</div>
+        <input class="input" type="number" id="b-withdraw" placeholder="סכום" inputmode="numeric" style="margin-bottom:10px;" min="1"/>
+        <button class="btn btn-primary" onclick="doBank('withdraw')">משוך מהבנק</button>
+      </div>
+      <div class="card">
+        <div class="label">הפקדה לבנק</div>
+        <input class="input" type="number" id="b-deposit" placeholder="סכום" inputmode="numeric" style="margin-bottom:10px;" min="1"/>
+        <button class="btn btn-danger" onclick="doBank('deposit')">הפקד לבנק</button>
+      </div>`;
+  }
+
+  if (tab === 'players') {
+    el.innerHTML = `
+      <div class="section-title">כל השחקנים</div>
+      <div class="card">
+        ${Object.values(game.players).sort((a,b) => b.balance - a.balance).map(p =>
+          `<div class="player-row">
+            <div class="player-info">
+              <div class="avatar" style="background:${p.color}25;color:${p.color}">${initials(p.name)}</div>
+              <div>
+                <div class="player-name">${p.name}${p.id===state.myId?' 👈':''}</div>
+              </div>
+            </div>
+            <div class="player-bal">${fmt(p.balance)}</div>
+          </div>`
+        ).join('')}
+      </div>`;
+  }
+
+  if (tab === 'history') {
+    const myTxs = game.transactions.filter(t => t.from === state.myId || t.to === state.myId).slice().reverse();
+    el.innerHTML = `
+      <div class="section-title">היסטוריה</div>
+      <div class="card">
+        ${myTxs.length === 0 ? '<div class="empty">אין עסקאות עדיין</div>' :
+          myTxs.map(t => {
+            const isIn = t.to === state.myId;
+            const otherP = isIn ? game.players[t.from] : game.players[t.to];
+            const otherName = otherP ? otherP.name : (isIn ? 'בנק' : 'בנק');
+            const time = new Date(t.ts).toLocaleTimeString('he', {hour:'2-digit',minute:'2-digit'});
+            return `<div class="tx-row">
+              <div>
+                <div class="tx-who">${isIn ? '← מ' : '→ ל'}${otherName}</div>
+                ${t.note ? `<div class="tx-note">${t.note}</div>` : ''}
+                <div class="tx-time">${time}</div>
+              </div>
+              <div class="tx-amount ${isIn ? 'pos' : 'neg'}">${isIn ? '+' : '−'}${fmt(t.amount)}</div>
+            </div>`;
+          }).join('')
+        }
+      </div>`;
+  }
+}
+
+function doTransfer() {
+  const toId = document.getElementById('to-sel')?.value;
+  const amount = parseInt(document.getElementById('t-amount')?.value);
+  const note = document.getElementById('t-note')?.value.trim();
+  if (!toId || !amount || amount <= 0) { toast('בחר שחקן וסכום'); return; }
+  const me = state.game.players[state.myId];
+  if (me.balance < amount) { toast('אין מספיק כסף 😬'); return; }
+  send({ type: 'transfer', toId, amount, note });
+  document.getElementById('t-amount').value = '';
+  document.getElementById('t-note').value = '';
+}
+
+function doBank(action) {
+  const el = document.getElementById(action === 'withdraw' ? 'b-withdraw' : 'b-deposit');
+  const amount = parseInt(el?.value);
+  if (!amount || amount <= 0) { toast('הכנס סכום'); return; }
+  send({ type: 'bank', action, amount });
+  el.value = '';
+}
+
+function doSalary() { send({ type: 'salary' }); }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+let toastTimer;
+function toast(text, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.style.background = isError ? '#E24B4A' : '#222';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
